@@ -16,6 +16,7 @@ $pass = getenv('MYSQL_PASSWORD');
 try {
     $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8", $user, $pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
 
     // быстрые "миграции" - дя облегченного запуска
     $pdo->exec("CREATE TABLE IF NOT EXISTS users (
@@ -55,14 +56,41 @@ try {
     if ($method === 'GET' && $action === 'list') {
         $isAdmin = isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin';
 
+        $pageSize = 10;
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $offset = ($page - 1) * $pageSize;
+
+        $sortParam = trim($_GET['sort'] ?? '');
+        $orderBy = match($sortParam) {
+            'text_asc'  => 'ORDER BY m.text ASC',
+            'text_desc' => 'ORDER BY m.text DESC',
+            default     => 'ORDER BY m.created_at DESC',
+        };
+
         if ($isAdmin) {
-            $stmt = $pdo->query("SELECT m.*, u.username AS created_by_username FROM messages m LEFT JOIN users u ON u.id = m.created_by ORDER BY m.created_at DESC");
+            $statusFilter = trim($_GET['status'] ?? '');
+            $allowedStatuses = ['pending', 'approved', 'rejected'];
+
+            if (in_array($statusFilter, $allowedStatuses, true)) {
+                $countStmt = $pdo->prepare("SELECT COUNT(*) FROM messages WHERE status = ?");
+                $countStmt->execute([$statusFilter]);
+                $stmt = $pdo->prepare("SELECT m.*, u.username AS created_by_username FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.status = ? $orderBy LIMIT ? OFFSET ?");
+                $stmt->execute([$statusFilter, $pageSize, $offset]);
+            } else {
+                $countStmt = $pdo->query("SELECT COUNT(*) FROM messages");
+                $stmt = $pdo->prepare("SELECT m.*, u.username AS created_by_username FROM messages m LEFT JOIN users u ON u.id = m.created_by $orderBy LIMIT ? OFFSET ?");
+                $stmt->execute([$pageSize, $offset]);
+            }
         } else {
-            $stmt = $pdo->prepare("SELECT m.*, u.username AS created_by_username FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.status = ? ORDER BY m.created_at DESC");
-            $stmt->execute(['approved']);
+            $countStmt = $pdo->prepare("SELECT COUNT(*) FROM messages WHERE status = ?");
+            $countStmt->execute(['approved']);
+            $stmt = $pdo->prepare("SELECT m.*, u.username AS created_by_username FROM messages m LEFT JOIN users u ON u.id = m.created_by WHERE m.status = ? $orderBy LIMIT ? OFFSET ?");
+            $stmt->execute(['approved', $pageSize, $offset]);
         }
 
-        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+        $total = (int)$countStmt->fetchColumn();
+        echo json_encode(['messages' => $stmt->fetchAll(PDO::FETCH_ASSOC), 'total' => $total, 'page' => $page, 'pageSize' => $pageSize]);
+
     } else if ($method === 'POST' && $action === 'login') {
         $input = json_decode(file_get_contents('php://input'), true);
         $username = trim($input['username'] ?? '');
@@ -147,7 +175,23 @@ try {
                 echo json_encode(['status' => 'ok']);
             }
         }
-    } else {
+    } else if ($method === 'POST' && $action === 'delete') {
+           $input = json_decode(file_get_contents('php://input'), true);
+           $isAdmin = isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin';
+           $messageId = isset($input['id']) ? (int)$input['id'] : 0;
+
+           if (!$isAdmin) {
+               http_response_code(403);
+               echo json_encode(['error' => 'Нет доступа']);
+           } else if ($messageId <= 0) {
+               http_response_code(400);
+               echo json_encode(['error' => 'Неверный id']);
+           } else {
+               $stmt = $pdo->prepare("DELETE FROM messages WHERE id = ?");
+               $stmt->execute([$messageId]);
+               echo json_encode(['status' => 'ok']);
+           }
+    }else {
         http_response_code(404);
         echo json_encode(['error' => 'Неверный action']);
     }

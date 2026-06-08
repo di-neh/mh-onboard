@@ -2,6 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Лента сообщений</title>
     <link rel="stylesheet" href="./index.css">
 </head>
@@ -16,40 +17,51 @@
         </div>
     </div>
     <div class="body-wrapper">
-        <div class="auth-panel" id="authPanel">
+        <div class="auth-panel" id="auth-panel">
             <div class="auth-panel-title">
                 <h3>Авторизация</h3>
-                <button id="authToggleBtn" class="auth-toggle-btn" type="button" aria-expanded="true">Свернуть</button>
+                <button id="auth-toggle-btn" class="auth-toggle-btn" type="button" aria-expanded="true">Свернуть</button>
             </div>
-            <div class="auth-panel-body" id="authPanelBody">
-                <div class="auth-form" id="authForm">
+            <div class="auth-panel-body" id="auth-panel-body">
+                <div class="auth-form" id="auth-form">
                     <label>
-                        <input type="text" id="usernameInput" placeholder="Имя пользователя">
+                        <input type="text" id="username-input" placeholder="Имя пользователя">
                     </label>
                     <label>
-                        <input type="password" id="passwordInput" placeholder="Пароль">
+                        <input type="password" id="password-input" placeholder="Пароль">
                     </label>
-                    <button id="loginBtn">Войти</button>
+                    <button id="login-btn">Войти</button>
                 </div>
                 <div class="logout-form">
-                    <div class="auth-user hidden" id="authUser"></div>
-                    <button id="logoutBtn" class="hidden" type="button">Выйти</button>
+                    <div class="auth-user is-hidden" id="auth-user"></div>
+                    <button id="logout-btn" class="is-hidden" type="button">Выйти</button>
                 </div>
-                <small id="authError" class="auth-error hidden"></small>
+                <small id="auth-error" class="auth-error is-hidden"></small>
                 <small class="auth-hint">Тестовые пользователи: "simpleuser" и "adminuser". Пароль: changeme.</small>
             </div>
         </div>
         <div class="message-form">
             <label>
-                <input type="text" id="msgInput" placeholder="Ваше сообщение">
+                <input type="text" id="msg-input" placeholder="Ваше сообщение">
             </label>
-            <button id="sendBtn">Отправить</button>
+            <button id="send-btn">Отправить</button>
         </div>
         <div class="list-wrapper">
             <div class="list-wrapper-title">
                 <h2>Сообщения:</h2>
+                <div id="filter-controls" class="filter-controls is-hidden">
+                    <button type="button" class="filter-btn is-active" data-filter="all">All</button>
+                    <button type="button" class="filter-btn" data-filter="pending">Pending</button>
+                    <button type="button" class="filter-btn" data-filter="approved">Approved</button>
+                    <button type="button" class="filter-btn" data-filter="rejected">Rejected</button>
+                </div>
+                <div class="sort-controls">
+                    <button type="button" class="sort-btn is-active" data-sort="text_asc">A → Z</button>
+                    <button type="button" class="sort-btn" data-sort="text_desc">Z → A</button>
+                </div>
             </div>
             <ul id="list"></ul>
+            <div id="pagination" class="pagination"></div>
         </div>
     </div>
     <div class="footer">
@@ -57,7 +69,7 @@
             <a href="https://myheat.net" class="logo">
                 <img src="./assets/img/white_logo.svg" alt="">
             </a>
-            <div class="text">
+            <div class="footer-text">
                 <p>Тестовое задание кандидата на позицию <a href="https://kazan.hh.ru/vacancy/132617593">Full-stack developer</a></p>
             </div>
         </div>
